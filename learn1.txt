@@ -1,0 +1,178 @@
+Project: AI Action & Data Summary Agent
+
+It will have two scenarios:
+
+Scenario 1 — Agent performs an action, but requires approval
+
+User:
+
+“Create a high-priority support ticket for payment failure.”
+
+Flow:
+
+User
+  ↓
+AI understands request
+  ↓
+AI selects tool: createTicket()
+  ↓
+Agent prepares proposed action
+  ↓
+Frontend shows:
+
+"Create ticket?"
+[Approve]  [Reject]
+
+Approve → Backend actually executes action
+Reject  → Action cancelled
+Scenario 2 — Agent collects data from 4 places and summarizes it
+
+For today's demo, the 4 sources can simply be mocked APIs:
+
+Source 1 → Customers
+Source 2 → Orders
+Source 3 → Payments
+Source 4 → Support tickets
+
+User asks:
+
+“Give me a summary of the current business situation.”
+
+Agent:
+
+getCustomers()
+getOrders()
+getPayments()
+getSupportTickets()
+        ↓
+Combine data
+        ↓
+AI summarizes
+        ↓
+React displays:
+• Key insights
+• Problems
+• Important numbers
+• Recommended actions
+
+This is small enough to deploy today, but still teaches you tool calling, agent workflows, approval/reject, data aggregation, AI summarization, frontend UX, and deployment.
+
+Let's build it today — 3 to 4 hour MVP
+
+I recommend not using a complex agent framework today. Build the core concepts yourself first with Next.js + TypeScript + OpenAI API + mock tools.
+
+OpenAI's current Responses API supports custom function tools, where the model can select a function and return structured arguments; your application executes the actual function.
+
+Project architecture
+┌─────────────────────────────────────┐
+│              NEXT.JS                │
+│                                     │
+│  ┌─────────────┐  ┌──────────────┐  │
+│  │ AI Chat UI  │  │ Approval UI  │  │
+│  └──────┬──────┘  └──────┬───────┘  │
+│         │                │          │
+└─────────┼────────────────┼──────────┘
+          │                │
+          ▼                ▼
+       /api/agent      /api/action
+          │                │
+          ▼                ▼
+       OpenAI          Execute action
+          │
+          ▼
+     Tool Calling
+     ┌────┼───────────────┐
+     ▼    ▼       ▼       ▼
+ Customer Order Payment Support
+The key concept you must understand
+The AI does not directly perform the action.
+
+Instead:
+
+AI says:
+"I want to call create_ticket"
+        ↓
+Backend receives proposed tool call
+        ↓
+DO NOT EXECUTE YET
+        ↓
+Store pending action
+        ↓
+Send proposal to frontend
+        ↓
+User clicks Approve
+        ↓
+Backend executes action
+
+This is your human-in-the-loop approval workflow.
+
+Scenario 1 — Action Agent + Approve/Reject
+
+
+User:
+"Create a high-priority support ticket for customer c2"
+
+        ↓
+
+Gemini understands the request
+        ↓
+
+Selects create_support_ticket tool
+        ↓
+
+DO NOT execute immediately
+        ↓
+
+Frontend shows proposed action
+
+        ↓
+
+[Approve]       [Reject]
+
+Approve → Execute action
+Reject  → Cancel action
+
+
+
+
+Scenario 2 — Data Agent
+
+Customers ──────┐
+Orders ─────────┤
+Payments ───────┤
+Support Tickets ┤
+                ↓
+            AI Agent
+                ↓
+        Collects data
+                ↓
+        Gemini summarizes
+                ↓
+       Insights + Problems +
+       Recommended Actions
+
+What should you learn after today's project?
+
+I would divide your learning into 3 levels.
+
+Level 1 — Agent Foundations
+
+LLM
+↓
+Prompt / Instructions
+↓
+Structured Output
+↓
+Function Calling / Tools
+↓
+Tool Execution
+↓
+Agent Loop
+↓
+State
+↓
+Human Approval
+↓
+Error Handling
+
+
