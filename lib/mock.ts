@@ -1,17 +1,22 @@
-export const customers = [
-  {
-    id: "c1",
-    name: "Kamakshi",
-    status: "active",
-    plan: "premium"
-  },
-  {
-    id: "c2",
-    name: "Manthan",
-    status: "active",
-    plan: "basic"
-  }
-];
+export async function getCustomers() {
+  return [
+    {
+      id: "c1",
+      name: "Kamakshi Kumar",
+      email: "kamakshi@example.com",
+    },
+    {
+      id: "c2",
+      name: "Rahul Sharma",
+      email: "rahul@example.com",
+    },
+    {
+      id: "c3",
+      name: "Priya Singh",
+      email: "priya@example.com",
+    },
+  ];
+}
 
 export const orders = [
   {
@@ -28,35 +33,42 @@ export const orders = [
   }
 ];
 
-export const payments = [
-  {
-    id: "p1",
-    orderId: "o1",
-    amount: 25000,
-    status: "success"
-  },
-  {
-    id: "p2",
-    orderId: "o2",
-    amount: 12000,
-    status: "failed",
-    reason: "Insufficient funds"
-  }
-];
+export async function getPayments() {
+  return [
+    {
+      paymentId: "p1",
+      customerId: "c1",
+      amount: 5000,
+      status: "failed",
+    },
+    {
+      paymentId: "p2",
+      customerId: "c2",
+      amount: 3000,
+      status: "success",
+    },
+    {
+      paymentId: "p3",
+      customerId: "c3",
+      amount: 7000,
+      status: "failed",
+    },
+  ];
+}
 
-export const supportTickets = [
-  {
-    id: "t1",
-    customerId: "c2",
-    priority: "high",
-    issue: "Payment failed",
-    status: "open"
-  },
-  {
-    id: "t2",
-    customerId: "c1",
-    priority: "low",
-    issue: "Login problem",
-    status: "open"
-  }
-];
+export async function getSupportTickets() {
+  return [
+    {
+      ticketId: "T-101",
+      customerId: "c1",
+      status: "open",
+      issue: "Payment failed",
+    },
+    {
+      ticketId: "T-102",
+      customerId: "c2",
+      status: "closed",
+      issue: "Login problem",
+    },
+  ];
+}

@@ -132,23 +132,38 @@ main > button {
   padding: 14px 20px !important;
 }
 
-main > section {
+.agent-execution,
+.agent-answer,
+.error-panel {
   animation: reveal .35s ease both;
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 18px 50px #26352b0c;
+  box-sizing: border-box;
+  display: block;
   margin-top: 24px !important;
   padding: 24px;
+  width: 100%;
 }
 
-main > section h2 { font-size: 23px; letter-spacing: -.04em; margin-bottom: 16px; }
-main > section p { color: var(--ink-soft); line-height: 1.65; }
-main > section pre { background: #f1f4ef; color: var(--foreground); font-family: var(--font-geist-mono), monospace; font-size: 12px; line-height: 1.7; margin: 18px 0 0; max-height: 360px; overflow: auto; padding: 18px; white-space: pre-wrap; }
-main > section[style*="orange"] { border-top: 3px solid #d7a53a; }
-main > section[style*="orange"] h2 { color: #8b5d10; }
-main > section button { border: 0; font-size: 12px; font-weight: 700; margin-top: 18px; padding: 12px 16px; }
-main > section button:first-of-type { background: var(--foreground); color: white; }
-main > section button:last-of-type { background: transparent; border: 1px solid var(--line); color: var(--foreground); }
+.agent-execution h2,
+.agent-answer h2,
+.error-panel h2 { font-size: 23px; letter-spacing: -.04em; margin-bottom: 16px; }
+.agent-execution p,
+.agent-answer p,
+.error-panel p { color: var(--ink-soft); line-height: 1.65; }
+.agent-execution pre,
+.agent-answer pre,
+.error-panel pre { background: #f1f4ef; color: var(--foreground); font-family: var(--font-geist-mono), monospace; font-size: 12px; line-height: 1.7; margin: 18px 0 0; max-height: 360px; overflow: auto; padding: 18px; white-space: pre-wrap; }
+.agent-execution button,
+.agent-answer button,
+.error-panel button { border: 0; font-size: 12px; font-weight: 700; margin-top: 18px; padding: 12px 16px; }
+.agent-execution button:first-of-type,
+.agent-answer button:first-of-type,
+.error-panel button:first-of-type { background: var(--foreground); color: white; }
+.agent-execution button:last-of-type,
+.agent-answer button:last-of-type,
+.error-panel button:last-of-type { background: transparent; border: 1px solid var(--line); color: var(--foreground); }
 
 @keyframes reveal {
   from { opacity: 0; transform: translateY(8px); }
@@ -160,10 +175,10 @@ main > section button:last-of-type { background: transparent; border: 1px solid 
   main > h1 { grid-column: 1 / -1; }
   main > p, main > ul { grid-column: 1; }
   main > p { margin-top: 72px; }
-  main > textarea, main > button, main > section { grid-column: 2; }
+  main > textarea, main > button, .agent-execution, .agent-answer, .error-panel { grid-column: 2; }
   main > textarea { grid-row: 2 / span 2; margin-top: 72px !important; }
   main > button { grid-row: 4; }
-  main > section { grid-row: 5; }
+  .agent-execution, .agent-answer, .error-panel { grid-row: auto; }
 }
 
 @media (max-width: 720px) {

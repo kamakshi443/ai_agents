@@ -1,163 +1,150 @@
-import { NextResponse } from "next/server";
-import type { ToolUnion } from "@google/genai";
+import { type NextRequest, NextResponse } from "next/server";
 
-import { ai } from "@/lib/gemini";
+import { type AgentResponse, runGemini } from "@/lib/gemini";
+import { createAgentState, executeTool, type AgentState } from "@/lib/tools";
 
-import {
-  agentTools,
-  getCustomers,
-  getOrders,
-  getPayments,
-  getSupportTickets,
-} from "@/lib/tools";
+export async function runAgentLoop({
+  message,
+  initialState,
+  runGeminiFn = runGemini,
+  executeToolFn = executeTool,
+}: {
+  message: string;
+  initialState?: AgentState;
+  runGeminiFn?: typeof runGemini;
+  executeToolFn?: typeof executeTool;
+}) {
+  const state = initialState ?? createAgentState(message);
 
-const MODEL = "gemini-3.5-flash-lite";
+  while (
+    !state.isComplete &&
+    state.iteration < state.maxIterations
+  ) {
+    state.iteration += 1;
 
-export async function POST(request: Request) {
-  try {
-    const { message } = await request.json();
-
-    const response = await ai.models.generateContent({
-      model: MODEL,
-
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: message,
-            },
-          ],
-        },
-      ],
-
-      config: {
-        tools: agentTools as ToolUnion[],
-        systemInstruction: `
-You are an AI Business Operations Agent.
-
-You can access:
-
-1. Customers
-2. Orders
-3. Payments
-4. Support Tickets
-
-Rules:
-
-- For data requests, use the relevant tools.
-- For a business summary, collect data from ALL FOUR sources.
-- Never invent numbers or data.
-- If you need multiple data sources, call the required tools.
-- For create_support_ticket, DO NOT claim the ticket is created.
-- Instead, call the tool so the application can ask
-  the user for approval.
-`,
-      },
-    });
-
-    const functionCalls = response.functionCalls;
-
-    // Normal text response
-    if (!functionCalls || functionCalls.length === 0) {
-      return NextResponse.json({
-        type: "message",
-        message: response.text,
-      });
-    }
-
-    // Check if AI wants to perform an action
-    const actionCall = functionCalls.find(
-      (call) => call.name === "create_support_ticket"
+    console.log(
+      `Agent iteration: ${state.iteration}`
     );
 
-    if (actionCall) {
-      return NextResponse.json({
-        type: "approval_required",
-        action: {
-          tool: actionCall.name,
-          arguments: actionCall.args,
-        },
+    const response: AgentResponse =
+      await runGeminiFn({
+        message: state.userMessage,
+        toolResults: state.toolResults,
       });
+
+    console.log(
+      "Agent decision:",
+      response
+    );
+
+    // =========================
+    // FINAL ANSWER
+    // =========================
+
+    if (response.type === "final") {
+      state.isComplete = true;
+
+      return {
+        type: "final",
+        answer: response.answer,
+        state,
+      };
     }
 
-    // Execute READ-ONLY tools
-    const results: Record<string, unknown> = {};
+    // =========================
+    // TOOL CALL
+    // =========================
 
-    for (const call of functionCalls) {
-      switch (call.name) {
-        case "get_customers":
-          results.customers = await getCustomers();
-          break;
+    if (response.type === "tool") {
+      const alreadyExecuted =
+        state.toolResults.some(
+          (item) =>
+            item.toolName ===
+            response.toolName
+        );
 
-        case "get_orders":
-          results.orders = await getOrders();
-          break;
+      if (alreadyExecuted) {
+        state.isComplete = true;
 
-        case "get_payments":
-          results.payments = await getPayments();
-          break;
-
-        case "get_support_tickets":
-          results.supportTickets = await getSupportTickets();
-          break;
+        return {
+          type: "final",
+          answer:
+            `The agent already executed ${response.toolName}. ` +
+            `No additional tool call is required.`,
+          state,
+        };
       }
+
+      const toolResult =
+        await executeToolFn(
+          response.toolName,
+          response.args
+        );
+
+      console.log(
+        "Tool result:",
+        toolResult
+      );
+
+      state.toolResults.push({
+        toolName: response.toolName,
+        args: response.args,
+        result: toolResult,
+      });
+
+      continue;
+    }
+  }
+
+  // =========================
+  // MAX ITERATIONS
+  // =========================
+
+  state.isComplete = true;
+
+  return {
+    type: "final",
+    answer:
+      "I reached the maximum number of agent steps before completing the request.",
+    state,
+  };
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const { message } = await req.json();
+
+    if (!message) {
+      return NextResponse.json(
+        {
+          error: "Message is required",
+        },
+        {
+          status: 400,
+        }
+      );
     }
 
-    // SECOND GEMINI CALL:
-    // Give the collected data back to Gemini
-    // so it can create the final summary.
+    const result = await runAgentLoop({ message });
 
-    const summaryResponse = await ai.models.generateContent({
-      model: MODEL,
-
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `
-The user originally asked:
-
-"${message}"
-
-Here is the data collected from the company systems:
-
-${JSON.stringify(results, null, 2)}
-
-Analyze this data.
-
-Return:
-
-1. Executive summary
-2. Important numbers
-3. Problems or risks
-4. Recommended actions
-
-Never invent data.
-Use only the provided data.
-`,
-            },
-          ],
-        },
-      ],
-    });
-
-    return NextResponse.json({
-      type: "summary",
-      message: summaryResponse.text,
-      data: results,
-    });
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Agent error:", error);
 
+    const message =
+      error instanceof Error && error.message.includes("GEMINI_API_KEY")
+        ? "Gemini API key is missing or invalid. Set GEMINI_API_KEY in .env.local and restart the app."
+        : "Something went wrong while running the agent.";
+
     return NextResponse.json(
       {
-        type: "error",
-        message: "Something went wrong while processing your request.",
+        error: message,
       },
       {
-        status: 500,
+        status:
+          error instanceof Error && error.message.includes("GEMINI_API_KEY")
+            ? 401
+            : 500,
       }
     );
   }

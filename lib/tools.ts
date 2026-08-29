@@ -1,26 +1,29 @@
 import {
-  customers,
-  orders,
-  payments,
-  supportTickets
+  getCustomers,
+  getPayments,
+  getSupportTickets
 } from "./mock";
 
-export async function getCustomers() {
-  return customers;
-}
+export async function executeTool(
+  toolName: string,
+  args?: Record<string, unknown>
+) {
+  switch (toolName) {
+    case "getPayments":
+      return await getPayments();
 
-export async function getOrders() {
-  return orders;
-}
+    case "getCustomers":
+      return await getCustomers();
 
-export async function getPayments() {
-  return payments;
-}
+    case "getSupportTickets":
+      return await getSupportTickets();
 
-export async function getSupportTickets() {
-  return supportTickets;
+    default:
+      throw new Error(
+        `Unknown tool: ${toolName}`
+      );
+  }
 }
-
 export const agentTools = [
   {
     functionDeclarations: [
@@ -86,3 +89,29 @@ export const agentTools = [
     ]
   }
 ];
+
+export type AgentToolResult = {
+  toolName: string;
+  args?: Record<string, unknown>;
+  result: unknown;
+};
+
+export type AgentState = {
+  userMessage: string;
+  toolResults: AgentToolResult[];
+  iteration: number;
+  maxIterations: number;
+  isComplete: boolean;
+};
+
+export function createAgentState(
+  userMessage: string
+): AgentState {
+  return {
+    userMessage,
+    toolResults: [],
+    iteration: 0,
+    maxIterations: 5,
+    isComplete: false,
+  };
+}
