@@ -12,62 +12,34 @@ export default function Home() {
 
   async function askAgent(event?: FormEvent) {
     event?.preventDefault();
+
     if (!message.trim() || loading) return;
+
     setLoading(true);
     setResult(null);
 
     try {
       const res = await fetch("/api/agent", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message })
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+        }),
       });
 
       const data = await res.json();
+
+      console.log("AGENT RESPONSE:", data);
 
       setResult(data);
+    } catch (error) {
+      console.error(error);
 
-    } catch {
       setResult({
         type: "error",
-        message: "Failed to contact agent"
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleApproval(
-    approved: boolean
-  ) {
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/action", {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          approved,
-          action: result.action
-        })
-      });
-
-      const data = await res.json();
-
-      setResult({
-        type: "final",
-        message: data.message,
-        data
-      });
-
-    } catch {
-      setResult({
-        type: "error",
-        message: "Failed to process action"
+        message: "Failed to contact agent",
       });
     } finally {
       setLoading(false);
@@ -79,7 +51,7 @@ export default function Home() {
       style={{
         maxWidth: "800px",
         margin: "40px auto",
-        padding: "20px"
+        padding: "20px",
       }}
     >
       <h1>AI Operations Agent 🤖</h1>
@@ -89,36 +61,35 @@ export default function Home() {
       </p>
 
       <ul>
+        <li>Analyze all business data and give me important insights</li>
+
+        <li>Show me the payment data</li>
+
         <li>
-          Analyze all business data and give me
-          important insights
+          Find customers with failed payments and check whether they
+          already have open support tickets
         </li>
 
         <li>
-          Show me the payment data
-        </li>
-
-        <li>
-          Create a high priority support ticket
-          for customer c2 because their payment failed
+          Create a high priority support ticket for customer c2 because
+          their payment failed
         </li>
       </ul>
 
+      {/* INPUT */}
+
       <textarea
         value={message}
-        onChange={(e) =>
-          setMessage(e.target.value)
-        }
+        onChange={(e) => setMessage(e.target.value)}
         placeholder="Ask the AI agent..."
         rows={5}
         style={{
           width: "100%",
           padding: "12px",
-          marginTop: "20px"
+          marginTop: "20px",
+          boxSizing: "border-box",
         }}
       />
-
-      <br />
 
       <button
         onClick={askAgent}
@@ -126,117 +97,136 @@ export default function Home() {
         style={{
           marginTop: "15px",
           padding: "10px 20px",
-          cursor: "pointer"
+          cursor: loading ? "not-allowed" : "pointer",
         }}
       >
-        {loading
-          ? "Agent is working..."
-          : "Ask Agent"}
+        {loading ? "Agent is working..." : "Ask Agent"}
       </button>
 
-      {/* NORMAL MESSAGE */}
-
-      {result?.type === "message" && (
-        <section style={{ marginTop: "30px" }}>
-          <h2>Agent Response</h2>
-
-          <p>{result.message}</p>
-        </section>
-      )}
-
-      {/* DATA SUMMARY */}
-
-      {result?.type === "summary" && (
-        <section style={{ marginTop: "30px" }}>
-          <h2>Business Analysis</h2>
-
-          <pre
-            style={{
-              whiteSpace: "pre-wrap",
-              lineHeight: 1.6
-            }}
-          >
-            {result.message}
-          </pre>
-        </section>
-      )}
-
-      {/* APPROVAL */}
-
-      {result?.type === "approval_required" && (
+      {/* ================================= */}
+      {/* AGENT EXECUTION */}
+      {/* ================================= */}
+      {result?.state?.toolResults?.length > 0 && (
         <section
+          className="agent-execution"
           style={{
             marginTop: "30px",
             padding: "20px",
-            border: "1px solid orange",
-            borderRadius: "8px"
+            border: "1px solid #ddd",
+            borderRadius: "8px",
+            display: "block",
           }}
         >
-          <h2>⚠️ Approval Required</h2>
+          <h2>🔧 Agent Execution</h2>
 
           <p>
-            The AI wants to perform:
+            Iterations:{" "}
+            <strong>{result.state.iteration}</strong>{" "}/ {" "}
+            <strong>{result.state.maxIterations}</strong>
           </p>
 
-          <strong>
-            {result.action.tool}
-          </strong>
+          {result.state.toolResults.map((tool: any, index: number) => (
+            <div
+              key={`${tool.toolName}-${index}`}
+              style={{
+                marginTop: "15px",
+                padding: "15px",
+                border: "1px solid #ddd",
+                borderRadius: "8px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <strong>
+                  {index + 1}. {tool.toolName}
+                </strong>
 
-          <pre>
-            {JSON.stringify(
-              result.action.arguments,
-              null,
-              2
-            )}
-          </pre>
+                <strong>✓ Completed</strong>
+              </div>
 
-          <button
-            onClick={() =>
-              handleApproval(true)
-            }
-            disabled={loading}
-          >
-            ✅ Approve
-          </button>
+              <div style={{ marginTop: "15px" }}>
+                <strong>Arguments</strong>
 
-          <button
-            onClick={() =>
-              handleApproval(false)
-            }
-            disabled={loading}
+                <pre
+                  style={{
+                    marginTop: "8px",
+                    padding: "10px",
+                    background: "#f3f3f3",
+                    borderRadius: "5px",
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
+                  {JSON.stringify(tool.args ?? {}, null, 2)}
+                </pre>
+              </div>
+
+              <div style={{ marginTop: "15px" }}>
+                <strong>Tool Result</strong>
+
+                <pre
+                  style={{
+                    marginTop: "8px",
+                    padding: "12px",
+                    background: "#f3f3f3",
+                    borderRadius: "5px",
+                    whiteSpace: "pre-wrap",
+                    overflowX: "auto",
+                    fontSize: "13px",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {JSON.stringify(tool.result, null, 2)}
+                </pre>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* ================================= */}
+      {/* FINAL ANSWER */}
+      {/* ================================= */}
+      {result?.type === "final" &&
+        result?.answer && (
+          <section
+            className="agent-answer"
             style={{
-              marginLeft: "10px"
+              marginTop: "30px",
+              padding: "20px",
+              border: "1px solid #ddd",
+              borderRadius: "8px",
+              background: "#fafafa",
+              display: "block",
             }}
           >
-            ❌ Reject
-          </button>
-        </section>
-      )}
+            <h2>🤖 Agent Final Answer</h2>
 
-      {/* FINAL RESULT */}
-
-      {result?.type === "final" && (
-        <section style={{ marginTop: "30px" }}>
-          <h2>Action Result</h2>
-
-          <p>{result.message}</p>
-
-          {result.data?.ticket && (
-            <pre>
-              {JSON.stringify(
-                result.data.ticket,
-                null,
-                2
-              )}
+            <pre
+              style={{
+                margin: 0,
+                marginTop: "12px",
+                whiteSpace: "pre-wrap",
+                lineHeight: 1.6,
+                fontSize: "15px",
+                fontFamily: "inherit",
+              }}
+            >
+              {result.answer}
             </pre>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
+      {/* ================================= */}
       {/* ERROR */}
+      {/* ================================= */}
 
       {result?.type === "error" && (
-        <section style={{ marginTop: "30px" }}>
+        <section className="error-panel" style={{ marginTop: "30px", display: "block" }}>
           <h2>Error</h2>
 
           <p>{result.message}</p>
